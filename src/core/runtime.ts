@@ -1,7 +1,7 @@
 import { concatBytes, sha256, toHex } from "./sha256";
 import { serializeState } from "./serialize";
 import { buildWorld, type MutableEntity, type WorldState } from "./world";
-import type { CompiledSpec, InvariantError, SimSnapshot, SpecRule, TickRateHz, TraceResult } from "./types";
+import type { CompiledSpec, DeepReadonly, InvariantError, SimSnapshot, SpecRule, TickRateHz, TraceResult } from "./types";
 
 export const WARMUP_TICKS = 180;
 export const PHASES = ["physics_collisions", "eca_rules", "derived_alive", "session_lose_conditions"] as const;
@@ -21,7 +21,7 @@ const overlap = (a: MutableEntity, b: MutableEntity): boolean => {
   return [0, 1, 2].every((i) => Math.min(A.hi[i], B.hi[i]) - Math.max(A.lo[i], B.lo[i]) > 1e-6);
 };
 
-function predicate(rule: SpecRule, w: WorldState, tickRateHz: number): boolean {
+function predicate(rule: DeepReadonly<SpecRule>, w: WorldState, tickRateHz: number): boolean {
   const q = rule.when, get = (id: string) => w.byId.get(id);
   switch (q.event) {
     case "on_tick": return true;
@@ -50,7 +50,7 @@ function predicate(rule: SpecRule, w: WorldState, tickRateHz: number): boolean {
   }
 }
 
-function applyAction(a: SpecRule["then"][number], w: WorldState): void {
+function applyAction(a: DeepReadonly<SpecRule["then"][number]>, w: WorldState): void {
   const t = a.target_id === "none" ? undefined : w.byId.get(a.target_id);
   switch (a.action) {
     case "adjust_stat": if (!t) return;
@@ -83,7 +83,7 @@ function stepPhysics(w: WorldState, g: readonly number[], dt: number): void {
   }
 }
 
-function stepRules(rules: readonly SpecRule[], w: WorldState, tickRateHz: number): void {
+function stepRules(rules: readonly DeepReadonly<SpecRule>[], w: WorldState, tickRateHz: number): void {
   const sorted = [...rules].sort((a, b) => b.priority - a.priority);
   for (const r of sorted) {
     const pred = predicate(r, w, tickRateHz);

@@ -26,10 +26,10 @@ export interface WorldState {
 const v3 = (a: readonly number[]): [number, number, number] => [a[0], a[1], a[2]];
 
 export function buildWorld(c: CompiledSpec): WorldState {
-  const entities: MutableEntity[] = c.spec.entities.map((e: SpecEntity) => {
+  const entities: MutableEntity[] = c.spec.entities.map((e) => {
     const t = e.components.transform, p = e.components.physics, s = e.components.stats;
     return {
-      id: e.id, archetype: e.archetype, tags: [...e.tags],
+      id: e.id, archetype: e.archetype, tags: [...e.tags] as string[],
       seed: entitySeed(c.spec.meta.seed, e.id),
       isPlayer: e.components.controller.kind === "player",
       position: v3(t.position), rotationDeg: v3(t.rotation_deg), scale: v3(t.scale),
