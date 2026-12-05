@@ -1,0 +1,74 @@
+{
+  "meta": { "schema_version": "1.1.1", "game_id": "minimal_sandbox", "title": "Minimal Deterministic Sandbox", "seed": 42, "tick_rate_hz": 60, "quality_tier": "post_2010_baseline", "author_agent": "fixture" },
+  "domain": { "primary_genre": "racing_vehicle_sim", "dimension": "3d", "control_model": "vehicle_physics", "camera_mode": "chase" },
+  "world": {
+    "bounds": { "width_m": 200, "height_m": 50, "depth_m": 200 },
+    "gravity": [0, -9.81, 0],
+    "boundary_behavior": "respawn",
+    "default_surface": "standard",
+    "zones": [
+      { "id": "tarmac_main", "priority": 0, "min_bounds": [-100, 0, -100], "max_bounds": [100, 0.2, 100], "surface": "high_grip", "tags": ["main", "ground"] }
+    ]
+  },
+  "environment": {
+    "ambient_light": { "color_hex": "#404060", "intensity": 0.35 },
+    "key_light": { "direction": [-0.3, -0.9, 0.3162], "color_hex": "#FFF5E0", "intensity": 2.5, "cast_shadows": true },
+    "atmosphere": { "backdrop_color_hex": "#5A7FA8", "fog_enabled": true, "fog_density": 0.005 },
+    "visual_style": "stylized",
+    "camera": { "mode": "chase", "fov_deg": 70, "follow_distance_m": 8, "height_offset_m": 2.5 }
+  },
+  "entities": [
+    {
+      "id": "player_vehicle", "archetype": "rally_car", "tags": ["player", "vehicle"],
+      "components": {
+        "transform": { "position": [0, 0.7, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1] },
+        "physics": { "enabled": true, "body_type": "dynamic", "mass_kg": 1400, "is_solid": true, "linear_damping": 0.05, "angular_damping": 0.1, "collider_shape": "box", "restitution": 0.15, "friction": 1.2, "is_trigger": false },
+        "stats": { "enabled": true, "hp": 100, "max_hp": 100, "resource": 100, "max_resource": 100, "score": 0, "speed_mps": 0, "alive": true, "team_id": 1 },
+        "vehicle": { "enabled": true, "drivetrain": "awd", "peak_torque_nm": 450, "max_speed_mps": 55, "brake_force_n": 25000, "wheel_radius_m": 0.35, "suspension_travel_m": 0.2, "spring_stiffness_knm": 120, "grip_multiplier": 1.1, "com_offset_m": [0, -0.1, 0], "wheel_base_m": 2.6, "track_width_m": 1.55, "steer_angle_deg": 35 },
+        "combat_spawner": { "enabled": false, "role": "none", "damage": 0, "range_m": 0, "cooldown_s": 0, "spawn_archetype": "none", "spawn_interval_s": 1, "max_active": 0 },
+        "controller": { "kind": "player", "aggro_radius_m": 0, "patrol_radius_m": 0 }
+      }
+    },
+    {
+      "id": "boost_pad_trigger", "archetype": "boost_pad", "tags": ["trigger", "pickup"],
+      "components": {
+        "transform": { "position": [45, 0.3, -10], "rotation_deg": [0, 0, 0], "scale": [3, 0.2, 3] },
+        "physics": { "enabled": true, "body_type": "sensor", "mass_kg": 0, "is_solid": false, "linear_damping": 0, "angular_damping": 0, "collider_shape": "box", "restitution": 0, "friction": 0, "is_trigger": true },
+        "stats": { "enabled": false, "hp": 1, "max_hp": 1, "resource": 0, "max_resource": 0, "score": 0, "speed_mps": 0, "alive": true, "team_id": 0 },
+        "vehicle": { "enabled": false, "drivetrain": "none", "peak_torque_nm": 0, "max_speed_mps": 0, "brake_force_n": 0, "wheel_radius_m": 0.5, "suspension_travel_m": 0, "spring_stiffness_knm": 0, "grip_multiplier": 1.0, "com_offset_m": [0, 0, 0], "wheel_base_m": 1, "track_width_m": 1, "steer_angle_deg": 0 },
+        "combat_spawner": { "enabled": false, "role": "none", "damage": 0, "range_m": 0, "cooldown_s": 0, "spawn_archetype": "none", "spawn_interval_s": 1, "max_active": 0 },
+        "controller": { "kind": "none", "aggro_radius_m": 0, "patrol_radius_m": 0 }
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule_start_score", "priority": 100, "once": true, "cooldown_ticks": 0,
+      "when": { "event": "on_start", "source_id": "none", "target_id": "none", "stat_key": "none", "comparator": "none", "threshold": 0, "interval_s": 0, "trigger_semantics": "edge" },
+      "then": [
+        { "action": "adjust_stat", "target_id": "player_vehicle", "stat_key": "score", "delta_or_value": 1, "bool_value": false, "force_vec": [0, 0, 0], "impulse_vec": [0, 0, 0], "position_vec": [0, 0, 0], "controller_kind": "none", "spawn_archetype": "none" }
+      ]
+    },
+    {
+      "id": "rule_overspeed_hazard", "priority": 500, "once": false, "cooldown_ticks": 120,
+      "when": { "event": "on_stat_compare", "source_id": "player_vehicle", "target_id": "none", "stat_key": "speed_mps", "comparator": "gt", "threshold": 20, "interval_s": 0, "trigger_semantics": "continuous" },
+      "then": [
+        { "action": "adjust_stat", "target_id": "player_vehicle", "stat_key": "hp", "delta_or_value": -1, "bool_value": false, "force_vec": [0, 0, 0], "impulse_vec": [0, 0, 0], "position_vec": [0, 0, 0], "controller_kind": "none", "spawn_archetype": "none" }
+      ]
+    },
+    {
+      "id": "rule_boost_pad_launch", "priority": 600, "once": false, "cooldown_ticks": 30,
+      "when": { "event": "on_trigger_enter", "source_id": "player_vehicle", "target_id": "boost_pad_trigger", "stat_key": "none", "comparator": "none", "threshold": 0, "interval_s": 0, "trigger_semantics": "edge" },
+      "then": [
+        { "action": "apply_impulse", "target_id": "player_vehicle", "stat_key": "none", "delta_or_value": 0, "bool_value": false, "force_vec": [0, 0, 0], "impulse_vec": [0, 5600, 0], "position_vec": [0, 0, 0], "controller_kind": "none", "spawn_archetype": "none" }
+      ]
+    }
+  ],
+  "session": { "mode": "sandbox_freeplay", "duration_limit_s": 0, "target_score": 0, "target_entity_id": "none", "lose_conditions": "none" },
+  "simulation": {
+    "tick_phase_order": ["physics_collisions", "eca_rules", "derived_alive", "session_lose_conditions"],
+    "alive_derivation": "hp_gt_zero_and_not_forced_dead",
+    "cooldown_semantics": "absolute_ticks_since_last_fire",
+    "trigger_edge_semantics": "edge_fires_on_transition_continuous_fires_while_true"
+  }
+}
